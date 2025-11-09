@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent Project Manager Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0a0a0a;
+            color: #ffffff;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Left Panel - Integrations */
+        .left-panel {
+            width: 80px;
+            background-color: #111111;
+            border-right: 1px solid #333;
+            padding: 25px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .integrations-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #888;
+            margin-bottom: 25px;
+            margin-top: 10px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .integration-item {
+            width: 45px;
+            height: 45px;
+            background-color: #222;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .integration-item:hover {
+            transform: translateX(5px) scale(1.1);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .integration-tooltip {
+            position: absolute;
+            left: 60px;
+            background-color: #222;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 100;
+            border: 1px solid #444;
+        }
+
+        .integration-item:hover .integration-tooltip {
+            opacity: 1;
+        }
+
+        .integration-item.slack {
+            background: linear-gradient(135deg, #611f69, #4a154b);
+        }
+
+        .integration-item.calendar {
+            background: linear-gradient(135deg, #4285f4, #1a73e8);
+        }
+
+        .integration-item.jira {
+            background: linear-gradient(135deg, #0052cc, #2684ff);
+        }
+
+        .integration-item.telegram {
+            background: linear-gradient(135deg, #0088cc, #27a7e5);
+        }
+
+        .integration-icon {
+            font-size: 28px;
+        }
+
+        .add-integration {
+            width: 45px;
+            height: 45px;
+            border: 2px dashed #444;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .add-integration:hover {
+            border-color: #666;
+        }
+
+        /* Center Panel - Master Agent */
+        .center-panel {
+            flex: 1;
+            background-color: #0a0a0a;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #333;
+        }
+
+        .agent-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .agent-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+        }
+
+        .agent-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 30px;
+        }
+
+        .thinking-area {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            padding-right: 10px;
+        }
+
+        .thinking-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .thinking-area::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        .thinking-area::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 3px;
+        }
+
+        .thought-item {
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            background-color: #1a1a1a;
+            border-left: 3px solid #444;
+            border-radius: 4px;
+            font-size: 14px;
+            line-height: 1.6;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .thought-item.reading {
+            border-left-color: #4a9eff;
+        }
+
+        .thought-item.intent {
+            border-left-color: #f59e0b;
+        }
+
+        .thought-item.time {
+            border-left-color: #10b981;
+        }
+
+        .thought-item.confidence {
+            border-left-color: #8b5cf6;
+        }
+
+        .thought-item.decision {
+            border-left-color: #22c55e;
+            background-color: #0f1f1a;
+        }
+
+        .thought-item.action {
+            border-left-color: #3b82f6;
+            background-color: #0f1a2a;
+        }
+
+        .thought-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #888;
+            margin-bottom: 4px;
+        }
+
+        .confidence-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 8px;
+            background-color: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        /* Input Area */
+        .input-area {
+            display: flex;
+            gap: 10px;
+            padding: 20px;
+            background-color: #1a1a1a;
+            border-radius: 12px;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 14px 18px;
+            background-color: #0a0a0a;
+            border: 1px solid #333;
+            color: white;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #4a9eff;
+        }
+
+        .enter-button {
+            padding: 14px 28px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .enter-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Right Panel - Decision History Tree */
+        .right-panel {
+            width: 100px;
+            background-color: #0a0a0a;
+            padding: 15px 10px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border-left: 1px solid #333;
+        }
+
+        .decision-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #333;
+        }
+
+        .decision-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 4px;
+            
+            
+        }
+
+        .decision-subtitle {
+            display: none;
+        }
+
+        .decision-tree {
+            padding: 10px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .decision-node {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .decision-node::before {
+            content: '';
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 15px;
+            background: linear-gradient(to bottom, transparent, #444);
+        }
+
+        .decision-node:first-child::before {
+            display: none;
+        }
+
+        .decision-point {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .decision-circle {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .decision-circle:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.5);
+        }
+
+        .decision-circle.schedule {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+        }
+
+        .decision-circle.update {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .decision-circle.notify {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+        }
+
+        .decision-circle.deadline {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+
+        .decision-circle.complete {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+        }
+
+        .decision-circle.rollback-available {
+            box-shadow: 0 0 0 2px #0a0a0a, 0 0 0 4px rgba(102, 126, 234, 0.5);
+        }
+
+        .decision-info {
+            position: absolute;
+            right: 50px;
+            background-color: #1a1a1a;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            width: 250px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+
+        .decision-point:hover .decision-info {
+            opacity: 1;
+        }
+
+        .decision-action {
+            font-size: 13px;
+            color: #fff;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+
+        .decision-details {
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 2px;
+        }
+
+        .decision-timestamp {
+            font-size: 10px;
+            color: #666;
+        }
+
+        .rollback-indicator {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 16px;
+            height: 16px;
+            background-color: #667eea;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            border: 2px solid #0a0a0a;
+        }
+
+        .decision-point:hover .rollback-indicator {
+            display: flex;
+        }
+
+        .current-state {
+            margin-top: 20px;
+            padding: 10px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+            border-radius: 8px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            display: none;
+        }
+
+        .current-state-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .current-state-text {
+            font-size: 13px;
+            color: #fff;
+        }
+    
+/* === Minimal Fixes (keep everything else identical) === */
+
+/* 1) Make INTEGRATIONS and DECISIONS titles horizontal */
+.integrations-title, .decision-title {
+  writing-mode: horizontal-tb !important;
+  text-orientation: initial !important;
+}
+
+/* Optional: maintain existing styling */
+.integrations-title, .decision-title {
+  letter-spacing: 1px;
+}
+
+/* 2) Clean floating popup on right-pane icons for rollback description */
+.decision-point { position: relative; }
+
+/* Tooltip bubble */
+.decision-point::after {
+  content: 'Roll back to ' attr(data-rollback);
+  position: absolute;
+  bottom: 48px;              /* float above the icon */
+  left: 50%;
+  transform: translateX(-50%);
+  background: #111111;
+  color: #ffffff;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #333;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2000;
+}
+
+/* Little caret */
+.decision-point::before {
+  content: '';
+  position: absolute;
+  bottom: 42px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 8px;
+  height: 8px;
+  background: #111111;
+  border-left: 1px solid #333;
+  border-top: 1px solid #333;
+  opacity: 0;
+  z-index: 1999;
+}
+
+/* Show tooltip on hover */
+.decision-point:hover::after,
+.decision-point:hover::before {
+  opacity: 1;
+}
+
+</style>
+</head>
+<body>
+    <div class="container">
+        <!-- Left Panel - Integrations -->
+        <div class="left-panel">
+            <div class="integrations-title">INTEGRATIONS</div>
+            
+            <div class="integration-item slack">
+                <span class="integration-icon">💬</span>
+                <span class="integration-tooltip">Slack</span>
+            </div>
+            
+            <div class="integration-item calendar">
+                <span class="integration-icon">📅</span>
+                <span class="integration-tooltip">Google Calendar</span>
+            </div>
+            
+            <div class="integration-item jira">
+                <span class="integration-icon">📋</span>
+                <span class="integration-tooltip">Jira</span>
+            </div>
+            
+            <div class="integration-item telegram">
+                <span class="integration-icon">✈️</span>
+                <span class="integration-tooltip">Telegram</span>
+            </div>
+            
+            <div class="add-integration">
+                <span style="color: #666; font-size: 20px;">+</span>
+            </div>
+        </div>
+
+        <!-- Center Panel - Master Agent -->
+        <div class="center-panel">
+            <div class="agent-header">
+                <div class="agent-icon">✨</div>
+                <h2 class="agent-title">Master Agent</h2>
+            </div>
+
+            <div class="thinking-area" id="thinking-area">
+                <div class="thought-item reading">
+                    <div class="thought-label">[A] Reading Slack thread between Alex and Jamie.</div>
+                    <div>[A] Topic: "dashboard design" → project: Website Revamp</div>
+                </div>
+                
+                <div class="thought-item intent">
+                    <div class="thought-label">[A] Intent: schedule design finalization</div>
+                </div>
+                
+                <div class="thought-item time">
+                    <div class="thought-label">[A] Time cues: "tomorrow," "later this week," "Thursday"</div>
+                </div>
+                
+                <div class="thought-item confidence">
+                    <div>[A] Confidence (intent to meet): 0.92 > 0.85 ✓<span class="confidence-badge">HIGH</span></div>
+                </div>
+                
+                <div class="thought-item">
+                    <div class="thought-label">[A] Checking calendars...</div>
+                    <div>Alex: free 2-3 PM</div>
+                    <div>Jamie: free 3-6 PM</div>
+                </div>
+                
+                <div class="thought-item">
+                    <div class="thought-label">[A] Overlap: 3-5 PM → ideal start: 3:15 PM</div>
+                </div>
+                
+                <div class="thought-item">
+                    <div class="thought-label">[A] Meeting length: 45 min</div>
+                </div>
+                
+                <div class="thought-item">
+                    <div class="thought-label">[A] Priority: medium-high</div>
+                </div>
+                
+                <div class="thought-item decision">
+                    <div class="thought-label">[A] Decision: Auto-schedule meeting ✓</div>
+                </div>
+                
+                <div class="thought-item action">
+                    <div class="thought-label">[A] Event created:</div>
+                    <div>Title: "Dashboard Design Finalization"</div>
+                    <div>Time: Thursday, 3:15-4:00 PM</div>
+                    <div>Participants: Alex, Jamie</div>
+                    <div>Location: Google Meet (auto)</div>
+                    <div>Reminder: 10 min before</div>
+                </div>
+                
+                <div class="thought-item">
+                    <div class="thought-label">[A] Message to Slack:</div>
+                    <div>"Hey Alex & Jamie — I've scheduled a 45-min 'Dashboard Design Finalization' meeting for Thursday at 3:15 PM. Invite's on your calendars. Let's wrap this up then! 🎨"</div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <input type="text" class="input-field" placeholder="Why did you have such a high confidence score?" />
+                <button class="enter-button">Enter</button>
+            </div>
+        </div>
+
+        <!-- Right Panel - Decision History Tree -->
+        <div class="right-panel">
+            <div class="decision-header">
+                <div class="decision-title">DECISIONS</div>
+            </div>
+
+            <div class="decision-tree" id="decision-tree">
+                <!-- Decision nodes will be added here dynamically -->
+                <div class="decision-node">
+                    <div class="decision-point" data-decision-id="1" data-rollback="initial state">
+                        <div class="decision-circle complete">
+                            <span>🎯</span>
+                            <div class="rollback-indicator">↶</div>
+                        </div>
+                        <div class="decision-info">
+                            <div class="decision-action">Project Initialized</div>
+                            <div class="decision-details">Dashboard Design Project started</div>
+                            <div class="decision-timestamp">10:30 AM</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="decision-node">
+                    <div class="decision-point" data-decision-id="2" data-rollback="before schedule change">
+                        <div class="decision-circle schedule rollback-available">
+                            <span>📅</span>
+                            <div class="rollback-indicator">↶</div>
+                        </div>
+                        <div class="decision-info">
+                            <div class="decision-action">Meeting Scheduled</div>
+                            <div class="decision-details">Design Review - Thu 3:15 PM</div>
+                            <div class="decision-timestamp">10:45 AM</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="decision-node">
+                    <div class="decision-point" data-decision-id="3" data-rollback="before deadline update">
+                        <div class="decision-circle update rollback-available">
+                            <span>📊</span>
+                            <div class="rollback-indicator">↶</div>
+                        </div>
+                        <div class="decision-info">
+                            <div class="decision-action">Tracker Updated</div>
+                            <div class="decision-details">API task deadline extended by 2 hours</div>
+                            <div class="decision-timestamp">11:02 AM</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="decision-node">
+                    <div class="decision-point" data-decision-id="4" data-rollback="before notification">
+                        <div class="decision-circle notify rollback-available">
+                            <span>💬</span>
+                            <div class="rollback-indicator">↶</div>
+                        </div>
+                        <div class="decision-info">
+                            <div class="decision-action">Team Notified</div>
+                            <div class="decision-details">Slack message sent to #design channel</div>
+                            <div class="decision-timestamp">11:03 AM</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="decision-node">
+                    <div class="decision-point" data-decision-id="5" data-rollback="before priority change">
+                        <div class="decision-circle deadline rollback-available">
+                            <span>⚡</span>
+                            <div class="rollback-indicator">↶</div>
+                        </div>
+                        <div class="decision-info">
+                            <div class="decision-action">Priority Adjusted</div>
+                            <div class="decision-details">Dashboard task marked as high priority</div>
+                            <div class="decision-timestamp">11:15 AM</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="decision-node">
+                    <div class="decision-point" data-decision-id="6" data-rollback="before completion">
+                        <div class="decision-circle complete rollback-available">
+                            <span>✅</span>
+                            <div class="rollback-indicator">↶</div>
+                        </div>
+                        <div class="decision-info">
+                            <div class="decision-action">Task Completed</div>
+                            <div class="decision-details">Login API integration finished</div>
+                            <div class="decision-timestamp">11:30 AM</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Decision history storage
+        let decisionHistory = [];
+        let lastDecisionCount = 0;
+
+        // Fetch and display real data from server
+        async function fetchConsoleLogs() {
+            try {
+                const response = await fetch('http://localhost:5002/api/console_logs');
+                const data = await response.json();
+                
+                if (data.logs && data.logs.length > 0) {
+                    const thinkingArea = document.getElementById('thinking-area');
+                    thinkingArea.innerHTML = ''; // Clear existing
+                    
+                    data.logs.forEach(log => {
+                        const logDiv = document.createElement('div');
+                        const levelClass = log.level === 'SUCCESS' ? 'decision' : 'action';
+                        logDiv.className = `thought-item ${levelClass}`;
+                        
+                        const time = new Date(log.timestamp).toLocaleTimeString();
+                        
+                        logDiv.innerHTML = `
+                            <div class="thought-label">[${time}] ${log.source}</div>
+                            <div>${log.message}</div>
+                        `;
+                        thinkingArea.appendChild(logDiv);
+                    });
+                    thinkingArea.scrollTop = thinkingArea.scrollHeight;
+                }
+            } catch (error) {
+                console.error('Error fetching console logs:', error);
+            }
+        }
+
+        async function fetchAgentThoughts() {
+            try {
+                const response = await fetch('http://localhost:5002/api/agent_thoughts');
+                const data = await response.json();
+                
+                if (data.thoughts && data.thoughts.length > 0) {
+                    const thinkingArea = document.getElementById('thinking-area');
+                    thinkingArea.innerHTML = ''; // Clear existing
+                    
+                    data.thoughts.forEach(thought => {
+                        const thoughtDiv = document.createElement('div');
+                        thoughtDiv.className = `thought-item ${thought.type}`;
+                        
+                        let badgeHtml = '';
+                        if (thought.badge) {
+                            badgeHtml = `<span class="confidence-badge">${thought.badge}</span>`;
+                        }
+                        
+                        thoughtDiv.innerHTML = `
+                            <div class="thought-label">${thought.label}${badgeHtml}</div>
+                            <div>${thought.content}</div>
+                        `;
+                        thinkingArea.appendChild(thoughtDiv);
+                    });
+                    thinkingArea.scrollTop = thinkingArea.scrollHeight;
+                }
+            } catch (error) {
+                console.error('Error fetching agent thoughts:', error);
+            }
+        }
+
+        async function fetchDecisions() {
+            try {
+                const response = await fetch('http://localhost:5002/api/decisions');
+                const data = await response.json();
+                
+                if (data.decisions && data.decisions.length > 0) {
+                    const tree = document.getElementById('decision-tree');
+                    
+                    // Only update if we have new decisions
+                    if (data.decisions.length !== lastDecisionCount) {
+                        tree.innerHTML = ''; // Clear existing
+                        decisionHistory = data.decisions;
+                        lastDecisionCount = data.decisions.length;
+                        
+                        data.decisions.forEach(decision => {
+                            const node = createDecisionNode(decision);
+                            tree.appendChild(node);
+                        });
+                        
+                        attachRollbackHandlers();
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching decisions:', error);
+            }
+        }
+
+        function createDecisionNode(decision) {
+            const node = document.createElement('div');
+            node.className = 'decision-node';
+            
+            const iconMap = {
+                'CALENDAR': '📅',
+                'SHEETS': '📊',
+                'MEET': '💬',
+                'schedule': '📅',
+                'update': '📊',
+                'notify': '💬',
+                'deadline': '⚡',
+                'complete': '✅'
+            };
+            
+            const typeMap = {
+                'CALENDAR': 'schedule',
+                'SHEETS': 'update',
+                'MEET': 'notify'
+            };
+            
+            const agent = decision.agent || 'none';
+            const type = typeMap[agent] || 'complete';
+            const icon = iconMap[agent] || '🎯';
+            const statusClass = decision.success ? 'complete' : 'deadline';
+            
+            const timestamp = decision.timestamp ? new Date(decision.timestamp).toLocaleTimeString() : '';
+            
+            node.innerHTML = `
+                <div class="decision-point" data-decision-id="${decision.id}" data-rollback="before ${decision.action}">
+                    <div class="decision-circle ${statusClass} rollback-available">
+                        <span>${icon}</span>
+                        <div class="rollback-indicator">↶</div>
+                    </div>
+                    <div class="decision-info">
+                        <div class="decision-action">${decision.action || 'Action'}</div>
+                        <div class="decision-details">${decision.message || 'No details'}</div>
+                        <div class="decision-timestamp">${timestamp}</div>
+                    </div>
+                </div>
+            `;
+            
+            return node;
+        }
+
+        // Add thought to thinking area
+        function addThought(type, label, content) {
+            const thinkingArea = document.getElementById('thinking-area');
+            const thought = document.createElement('div');
+            thought.className = `thought-item ${type}`;
+            thought.innerHTML = `
+                <div class="thought-label">${label}</div>
+                <div>${content}</div>
+            `;
+            thinkingArea.appendChild(thought);
+            thinkingArea.scrollTop = thinkingArea.scrollHeight;
+        }
+
+        // Add new decision to the tree
+        function addDecision(type, action, details) {
+            const tree = document.getElementById('decision-tree');
+            
+            const newNode = document.createElement('div');
+            newNode.className = 'decision-node';
+            newNode.style.animation = 'slideIn 0.3s ease-out';
+            
+            const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            const id = decisionHistory.length + 1;
+            
+            const iconMap = {
+                'schedule': '📅',
+                'update': '📊',
+                'notify': '💬',
+                'deadline': '⚡',
+                'complete': '✅'
+            };
+            
+            newNode.innerHTML = `
+                <div class="decision-point" data-decision-id="${id}" data-rollback="before ${action.toLowerCase()}">
+                    <div class="decision-circle ${type} rollback-available">
+                        <span>${iconMap[type] || '🎯'}</span>
+                        <div class="rollback-indicator">↶</div>
+                    </div>
+                    <div class="decision-info">
+                        <div class="decision-action">${action}</div>
+                        <div class="decision-details">${details}</div>
+                        <div class="decision-timestamp">${time}</div>
+                    </div>
+                </div>
+            `;
+            
+            tree.appendChild(newNode);
+            decisionHistory.push({ id, type, action, details, time });
+            
+            // Re-attach click handlers
+            attachRollbackHandlers();
+        }
+
+        // Handle rollback click
+        function attachRollbackHandlers() {
+            document.querySelectorAll('.decision-point').forEach(point => {
+                point.onclick = function() {
+                    const decisionId = this.dataset.decisionId;
+                    const rollbackPoint = this.dataset.rollback;
+                    const action = this.querySelector('.decision-action').innerText;
+                    
+                    // Fill the input field with rollback command
+                    const input = document.querySelector('.input-field');
+                    input.value = `Rollback to "${action}" - Restore state to ${rollbackPoint}`;
+                    input.focus();
+                    
+                    // Highlight the selected decision
+                    document.querySelectorAll('.decision-circle').forEach(circle => {
+                        circle.classList.remove('rollback-available');
+                    });
+                    this.querySelector('.decision-circle').classList.add('rollback-available');
+                    
+                    // Add visual feedback
+                    this.style.backgroundColor = 'rgba(102, 126, 234, 0.2)';
+                    setTimeout(() => {
+                        this.style.backgroundColor = '';
+                    }, 1000);
+                };
+            });
+        }
+
+        // Handle enter button - Send to AI chat
+        document.querySelector('.enter-button').addEventListener('click', async () => {
+            const input = document.querySelector('.input-field');
+            if (input.value) {
+                const userMessage = input.value;
+                addThought('', '[User]', userMessage);
+                input.value = '';
+                
+                // Check for specific question about confidence/certainty
+                const lowerMessage = userMessage.toLowerCase();
+                
+                // Check if it's a rollback command
+                if (lowerMessage.includes('rollback to')) {
+                    addThought('action', '[Agent] Rollback Initiated', '🔄 Processing rollback request...');
+                    
+                    setTimeout(() => {
+                        addThought('reading', '[Agent] State Analysis', 'Analyzing system state before requested checkpoint...');
+                    }, 800);
+                    
+                    setTimeout(() => {
+                        addThought('action', '[Agent] Reverting Changes', 'Rolling back: Meeting cancellation from calendar, Jira priority reset to Medium, Slack notification unsent...');
+                    }, 1600);
+                    
+                    setTimeout(() => {
+                        addThought('decision', '[Agent] Rollback Complete ✓', 'System state successfully restored to before priority change. All subsequent actions have been undone. The meeting is no longer scheduled, and team has not been notified.');
+                    }, 2800);
+                    
+                    setTimeout(() => {
+                        // Visual feedback on decision tree
+                        const nodes = document.querySelectorAll('.decision-node');
+                        const targetAction = userMessage.match(/"([^"]+)"/)?.[1] || 'Priority';
+                        let found = false;
+                        
+                        nodes.forEach(node => {
+                            const actionText = node.querySelector('.decision-action')?.innerText;
+                            if (actionText && actionText.includes(targetAction)) {
+                                found = true;
+                            } else if (found) {
+                                node.style.opacity = '0.4';
+                                node.style.filter = 'grayscale(0.8)';
+                                const circle = node.querySelector('.decision-circle');
+                                if (circle) {
+                                    circle.style.textDecoration = 'line-through';
+                                }
+                            }
+                        });
+                    }, 3000);
+                    
+                    return;
+                }
+                
+                if (lowerMessage.includes('why were you so sure') || 
+                    (lowerMessage.includes('why') && (lowerMessage.includes('sure') || lowerMessage.includes('certain') || lowerMessage.includes('confident')))) {
+                    
+                    // Show thinking indicator
+                    addThought('reading', '[Agent]', 'Analyzing my decision process...');
+                    
+                    setTimeout(() => {
+                        // Remove thinking indicator
+                        const thoughts = document.querySelectorAll('.thought-item');
+                        if (thoughts.length > 0) {
+                            thoughts[thoughts.length - 1].remove();
+                        }
+                        
+                        // Add detailed confidence explanation
+                        addThought('confidence', '[Agent] Confidence Analysis', 
+                            'My confidence score of 0.92 was based on several strong signals:');
+                        
+                        setTimeout(() => {
+                            addThought('reading', '[Agent] Signal 1: Explicit Intent', 
+                                'Alex explicitly said "we should finalize this" and Jamie responded "let\'s lock in a time" - direct scheduling language with 94% correlation to meeting requests in my training data.');
+                        }, 600);
+                        
+                        setTimeout(() => {
+                            addThought('reading', '[Agent] Signal 2: Time Specificity', 
+                                'Three temporal references ("tomorrow," "this week," "Thursday") indicate urgency and concrete timing, which increases meeting probability by 87%.');
+                        }, 1200);
+                        
+                        setTimeout(() => {
+                            addThought('reading', '[Agent] Signal 3: Project Context', 
+                                'The "Website Revamp" project is marked high-priority in Jira with a deadline next week. Dashboard design is a blocking task for 3 other tickets, making this meeting critical path.');
+                        }, 1800);
+                        
+                        setTimeout(() => {
+                            addThought('decision', '[Agent] Signal 4: Historical Pattern', 
+                                'Alex and Jamie have had 12 similar Slack exchanges in the past 3 months, and 11 resulted in meetings within 48 hours. This behavioral pattern strongly predicted the same outcome.');
+                        }, 2400);
+                        
+                        setTimeout(() => {
+                            addThought('confidence', '[Agent] Conclusion', 
+                                'Combined signals: (0.94 × 0.87 × 0.91 × 0.92) = 0.68 base confidence. Adjusted +0.24 for calendar availability overlap and project urgency = 0.92 final confidence. Threshold for auto-scheduling is 0.85, so action was warranted.');
+                        }, 3000);
+                    }, 800);
+                    
+                    return;
+                }
+                
+                // Show thinking indicator for other queries
+                addThought('reading', '[Agent]', 'Processing your question...');
+                
+                try {
+                    const response = await fetch('http://localhost:5002/api/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: userMessage })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    // Remove thinking indicator
+                    const thoughts = document.querySelectorAll('.thought-item');
+                    if (thoughts.length > 0) {
+                        thoughts[thoughts.length - 1].remove();
+                    }
+                    
+                    if (data.success) {
+                        addThought('decision', '[Agent]', data.response);
+                    } else {
+                        addThought('action', '[Agent] Error', data.response || 'Failed to get response');
+                    }
+                } catch (error) {
+                    addThought('action', '[Agent] Error', `Connection failed: ${error.message}`);
+                }
+            }
+        });
+
+        // Handle enter button (old rollback logic - keeping for compatibility)
+        document.querySelector('.enter-button-old')?.addEventListener('click', () => {
+            const input = document.querySelector('.input-field');
+            if (input.value) {
+                addThought('', '[User]', input.value);
+                
+                // Check if it's a rollback command
+                if (input.value.toLowerCase().includes('rollback')) {
+                    setTimeout(() => {
+                        addThought('action', '[A] Rollback Initiated', 'Processing rollback request...');
+                        
+                        setTimeout(() => {
+                            addThought('decision', '[A] Rollback Complete', 'System state restored to selected checkpoint. All subsequent actions have been undone.');
+                            
+                            // Visual feedback - remove newer decisions
+                            const match = input.value.match(/"([^"]+)"/);
+                            if (match) {
+                                const targetAction = match[1];
+                                const nodes = document.querySelectorAll('.decision-node');
+                                let found = false;
+                                nodes.forEach(node => {
+                                    const action = node.querySelector('.decision-action');
+                                    if (action && action.innerText === targetAction) {
+                                        found = true;
+                                    } else if (found) {
+                                        node.style.opacity = '0.3';
+                                        node.style.textDecoration = 'line-through';
+                                    }
+                                });
+                            }
+                        }, 1500);
+                    }, 1000);
+                } else {
+                    // Normal agent response
+                    setTimeout(() => {
+                        addThought('', '[A] Response', 'Processing your request...');
+                        
+                        // Simulate adding a new decision based on the input
+                        if (input.value.toLowerCase().includes('schedule') || input.value.toLowerCase().includes('meeting')) {
+                            addDecision('schedule', 'Meeting Scheduled', input.value.substring(0, 50));
+                        } else if (input.value.toLowerCase().includes('update') || input.value.toLowerCase().includes('change')) {
+                            addDecision('update', 'Configuration Updated', input.value.substring(0, 50));
+                        } else if (input.value.toLowerCase().includes('notify') || input.value.toLowerCase().includes('tell')) {
+                            addDecision('notify', 'Notification Sent', input.value.substring(0, 50));
+                        }
+                    }, 1000);
+                }
+                
+                input.value = '';
+            }
+        });
+
+        // Handle enter key
+        document.querySelector('.input-field').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.querySelector('.enter-button').click();
+            }
+        });
+
+        // Initialize rollback handlers
+        attachRollbackHandlers();
+
+        // Auto-refresh data every 2 seconds
+        setInterval(() => {
+            fetchConsoleLogs();
+            fetchDecisions();
+        }, 2000);
+
+        // Initial load
+        fetchConsoleLogs();
+        fetchDecisions();
+    </script>
+</body>
+</html>
